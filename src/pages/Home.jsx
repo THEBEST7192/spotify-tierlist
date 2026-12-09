@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Header from "../components/Header";
 import PlaylistSelector from "../components/PlaylistSelector";
 import TierList from "../components/TierList";
-import { PLACEHOLDER_COLORS } from '../constants';
+import { PLACEHOLDER_COLORS, VINYL_GREEN, DEFAULT_TIERS, DEFAULT_TIER_ORDER, KONAMI_CODE_EVENT, DEBUG_MODE_EVENT, tierlistStorageKey, localTierlistStorageKey } from '../constants';
 import { getTierlist } from "../utils/backendApi";
 import { VinylSvg, stablePlaceholderColor } from '../utils/vinylGenerator';
 
@@ -62,7 +62,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
   const [showKonamiMessage, setShowKonamiMessage] = useState(false);
   const [showDebugMessage, setShowDebugMessage] = useState(false);
   const [sharedTierlist, setSharedTierlist] = useState(null);
-  const [loadingColor, setLoadingColor] = useState('#1DB954'); // Initial color
+  const [loadingColor, setLoadingColor] = useState(VINYL_GREEN); // Initial color
   const [dotCount, setDotCount] = useState(0); // Initial dot count
   const { shortId, songId } = useParams();
   const navigate = useNavigate();
@@ -166,12 +166,12 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
       toggleDebugMode();
     };
 
-    window.addEventListener('konamiCodeActivated', handleKonamiActivation);
-    window.addEventListener('debugModeActivated', handleDebugModeActivation);
+    window.addEventListener(KONAMI_CODE_EVENT, handleKonamiActivation);
+    window.addEventListener(DEBUG_MODE_EVENT, handleDebugModeActivation);
     
     return () => {
-      window.removeEventListener('konamiCodeActivated', handleKonamiActivation);
-      window.removeEventListener('debugModeActivated', handleDebugModeActivation);
+      window.removeEventListener(KONAMI_CODE_EVENT, handleKonamiActivation);
+      window.removeEventListener(DEBUG_MODE_EVENT, handleDebugModeActivation);
     };
   }, [toggleKonamiCode, toggleDebugMode]);
 
@@ -199,21 +199,12 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
     const tierlistData = {
       tierListName: name,
       description,
-      tiers: {
-        S: { color: "#FF7F7F", label: "S" },
-        A: { color: "#FFBF7F", label: "A" },
-        B: { color: "#FFFF7F", label: "B" },
-        C: { color: "#7FFF7F", label: "C" },
-        D: { color: "#7FBFFF", label: "D" },
-        E: { color: "#BF7FFF", label: "E" },
-        F: { color: "#FF7FBF", label: "F" },
-        Unranked: { color: "#E0E0E0", label: "Unranked" }
-      },
-      tierOrder: ["S", "A", "B", "C", "D", "E", "F", "Unranked"],
+      tiers: DEFAULT_TIERS,
+      tierOrder: DEFAULT_TIER_ORDER,
       state: {
         tierListName: name,
         description,
-        tierOrder: ["S", "A", "B", "C", "D", "E", "F", "Unranked"],
+        tierOrder: DEFAULT_TIER_ORDER,
         S: [],
         A: [],
         B: [],
@@ -232,7 +223,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
       createdAt: Date.now(),
       updatedAt: Date.now()
     };
-    localStorage.setItem(`tierlist:local:${localId}`, JSON.stringify(tierlistData));
+    localStorage.setItem(localTierlistStorageKey(localId), JSON.stringify(tierlistData));
     navigate(`/local/${localId}`, {
       state: {
         fromPlaylistSelect: true,
@@ -305,7 +296,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
           };
           
           // Save to localStorage using the shortId key
-          localStorage.setItem(`tierlist:${shortId}`, JSON.stringify(onlineTierlistData));
+          localStorage.setItem(tierlistStorageKey(shortId), JSON.stringify(onlineTierlistData));
 
           // Stay at /tierlists/shortId - don't navigate to local copy
           setSharedTierlist(data);
@@ -396,7 +387,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
     let saved = null;
     let storedName = null;
     try {
-      const raw = localStorage.getItem(`tierlist:local:${songId}`);
+      const raw = localStorage.getItem(localTierlistStorageKey(songId));
       saved = raw ? JSON.parse(raw) : null;
       storedName = saved?.tierListName || saved?.state?.tierListName || null;
       // console.log('[Home] hydrated from localStorage', {

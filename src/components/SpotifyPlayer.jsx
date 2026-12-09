@@ -1,11 +1,10 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import './SpotifyPlayer.css';
 import spotifyIconOfficial from '../assets/spotify/spotify-icon-official.png';
+import { PLAYER_SIZE_KEY } from '../constants';
 
 let spotifyIframeScriptLoaded = false;
 let spotifyIframeApiCallbackSet = false;
-
-const PLAYER_SIZE_KEY = 'spotifyPlayerIsExpanded';
 
 const SpotifyPlayer = ({ trackId, onTrackEnd, isPlaying, onPlayerStateChange, onClose, accessToken }) => {
   const [isExpanded, setIsExpanded] = useState(() => {

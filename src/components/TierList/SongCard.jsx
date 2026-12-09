@@ -4,6 +4,7 @@ import spotifyIconOfficial from '../../assets/spotify/spotify-icon-official.png'
 import { getItemStyle } from './tierListUtils';
 import { makeVinylFallback } from '../../utils/imageFallback';
 import { VinylSvg } from '../../utils/vinylGenerator';
+import { VINYL_GREEN } from '../../constants';
 
 const SongCard = ({ item, index, isPlaying, isFocused, isPickedUp, onPlayTrack }) => {
   if (!item || !item.content) return null;
@@ -51,7 +52,7 @@ const SongCard = ({ item, index, isPlaying, isFocused, isPickedUp, onPlayTrack }
                 className="tierlist-song-placeholder"
                 style={{ backgroundColor: '#121212' }}
               >
-                <VinylSvg color={song.placeholderColor || '#1DB954'} className="placeholder-svg-small" />
+                <VinylSvg color={song.placeholderColor || VINYL_GREEN} className="placeholder-svg-small" />
               </div>
             </div>
           )}

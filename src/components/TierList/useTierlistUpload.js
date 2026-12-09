@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { createTierlist, updateTierlist } from '../../utils/backendApi';
+import { tierlistStorageKey, PENDING_TIERLIST_DELETION_KEY } from '../../constants';
 
 export const useTierlistUpload = ({
   tuneTierUser,
@@ -83,7 +84,7 @@ export const useTierlistUpload = ({
               isOnlineTierlist: true,
               isPublic: resolvedResponse.isPublic !== false
             };
-            localStorage.setItem(`tierlist:${resolvedResponse.shortId}`, JSON.stringify(updatedLocalCopy));
+            localStorage.setItem(tierlistStorageKey(resolvedResponse.shortId), JSON.stringify(updatedLocalCopy));
           }
         } catch (err) {
           console.warn('Failed to update local copy of online tierlist:', err);
@@ -101,7 +102,7 @@ export const useTierlistUpload = ({
       if (remix && resolvedResponse?.shortId && typeof window !== 'undefined') {
         const originalShortId = uploadedTierlist.shortId || uploadedTierlist.onlineShortId;
         try {
-          localStorage.setItem('pendingTierlistDeletion', JSON.stringify({ shortId: originalShortId }));
+          localStorage.setItem(PENDING_TIERLIST_DELETION_KEY, JSON.stringify({ shortId: originalShortId }));
         } catch (err) {
           console.warn('Failed to store pending deletion:', err);
         }

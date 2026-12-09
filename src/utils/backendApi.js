@@ -1,10 +1,9 @@
 import axios from 'axios';
+import { AUTH_TOKEN_STORAGE_KEY } from '../constants';
 
 // Backend API base URL - use explicit localhost in dev, relative in prod
 const API_BASE_URL = import.meta.env.VITE_SPOTIFY_REDIRECT_URI && import.meta.env.VITE_SPOTIFY_REDIRECT_URI.includes('127.0.0.1') ? 'http://localhost:3001' : '';
 const API_TIMEOUT_MS = Number(import.meta.env.VITE_BACKEND_TIMEOUT_MS) || 25000;
-
-const AUTH_TOKEN_STORAGE_KEY = 'auth_token';
 
 export const getStoredAuthToken = () => {
   try {

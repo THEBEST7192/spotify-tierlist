@@ -17,7 +17,8 @@ import TierRow from "./TierList/TierRow";
 import { useTierlistUpload } from "./TierList/useTierlistUpload";
 import { useTierlistPlayer } from "./TierList/useTierlistPlayer";
 import { useTierEditor } from "./TierList/useTierEditor";
-import { DEFAULT_TIERS, DEFAULT_TIER_ORDER, pickPreferredPlaylistImage, checkForUnavailableSongs } from "./TierList/tierListUtils";
+import { pickPreferredPlaylistImage, checkForUnavailableSongs } from "./TierList/tierListUtils";
+import { tierlistStorageKey, localTierlistStorageKey, DEFAULT_TIERS, DEFAULT_TIER_ORDER, MOVE_SONG_TO_TIER_EVENT } from '../constants';
 
 const TierList = ({
   songs,
@@ -228,7 +229,7 @@ const TierList = ({
     setInferredCoverImage(importedCover);
 
     return true;
-  }, [computeShareUrl, onImport]);
+  }, [computeShareUrl, onImport, setUploadedTierlist, setUploadShareUrl]);
 
   useEffect(() => {
     if (!initialTierlist) return;
@@ -248,7 +249,7 @@ const TierList = ({
         setUploadedTierlist(initialTierlist);
       }
     }
-  }, [initialTierlist, hydrateTierlist]);
+  }, [initialTierlist, hydrateTierlist, setUploadedTierlist]);
 
   useEffect(() => {
     hydratedFromStorageRef.current = false;
@@ -276,7 +277,7 @@ const TierList = ({
     try {
       const isLocalRoute = window.location.pathname.includes('/local/');
       const isOnlineTierlist = window.location.pathname.includes('/tierlists/');
-      const storageKeyFormat = isLocalRoute ? `tierlist:local:${storageKey}` : `tierlist:${storageKey}`;
+      const storageKeyFormat = isLocalRoute ? localTierlistStorageKey(storageKey) : tierlistStorageKey(storageKey);
       const raw = localStorage.getItem(storageKeyFormat);
       if (!raw) {
         return;
@@ -297,7 +298,7 @@ const TierList = ({
   } catch (err) {
     console.error('[TierList] Error loading from localStorage:', err);
   }
-}, [storageKey, hydrateTierlist, initialTierlist]);
+}, [storageKey, hydrateTierlist, initialTierlist, setUploadedTierlist]);
   
   const {
     currentTrack,
@@ -484,12 +485,12 @@ const TierList = ({
     }, 1000);
 
     return () => clearTimeout(timer);
-  }, [songs, checkForUnavailableSongs, storageKey, isInitialSyncComplete, initialTierlist, state]);
+  }, [songs, storageKey, isInitialSyncComplete, initialTierlist, state]);
 
   useEffect(() => {
     if (!storageKey || typeof window === 'undefined' || !isInitialSyncComplete) return;
     const isLocalRoute = window.location.pathname.includes('/local/');
-    const storageEntryKey = isLocalRoute ? `tierlist:local:${storageKey}` : `tierlist:${storageKey}`;
+    const storageEntryKey = isLocalRoute ? localTierlistStorageKey(storageKey) : tierlistStorageKey(storageKey);
     const now = Date.now();
 
     let createdAt = now;
@@ -580,7 +581,7 @@ const TierList = ({
       
       // Use imported state content or fallback to empty tiers
       const importedState = imported.state || {};
-      const tierOrder = imported.tierOrder || ["S", "A", "B", "C", "D", "E", "F", "Unranked"];
+      const tierOrder = imported.tierOrder || DEFAULT_TIER_ORDER;
       
       // Build state with imported tier content and ensure placeholderColor
       const importedTierState = {};
@@ -611,16 +612,7 @@ const TierList = ({
       const tierlistData = {
         tierListName: imported.state?.tierListName || imported.tierListName || 'Imported Tierlist',
         description: imported.description || imported.state?.description || '',
-        tiers: imported.tiers || {
-          S: { color: "#FF7F7F", label: "S" },
-          A: { color: "#FFBF7F", label: "A" },
-          B: { color: "#FFFF7F", label: "B" },
-          C: { color: "#7FFF7F", label: "C" },
-          D: { color: "#7FBFFF", label: "D" },
-          E: { color: "#BF7FFF", label: "E" },
-          F: { color: "#FF7FBF", label: "F" },
-          Unranked: { color: "#E0E0E0", label: "Unranked" }
-        },
+        tiers: imported.tiers || DEFAULT_TIERS,
         tierOrder: tierOrder,
         state: {
           ...importedTierState,
@@ -633,7 +625,7 @@ const TierList = ({
         updatedAt: Date.now()
       };
       
-      localStorage.setItem(`tierlist:local:${localId}`, JSON.stringify(tierlistData));
+      localStorage.setItem(localTierlistStorageKey(localId), JSON.stringify(tierlistData));
       
       // Navigate to the new tierlist with imported data to prevent flashing
       navigate(`/local/${localId}`, {
@@ -745,8 +737,8 @@ const TierList = ({
         };
       });
     };
-    document.addEventListener('moveSongToTier', handleMoveSongToTier);
-    return () => document.removeEventListener('moveSongToTier', handleMoveSongToTier);
+    document.addEventListener(MOVE_SONG_TO_TIER_EVENT, handleMoveSongToTier);
+    return () => document.removeEventListener(MOVE_SONG_TO_TIER_EVENT, handleMoveSongToTier);
   }, []);
 
   useEffect(() => {

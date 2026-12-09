@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useCallback } from 'react';
 import * as poseDetection from '@tensorflow-models/pose-detection';
 import * as tf from '@tensorflow/tfjs-core';
 import '@tensorflow/tfjs-backend-webgl';
+import { MOVE_SONG_TO_TIER_EVENT } from '../constants';
 import './CinemaPoseDetector.css';
 
 // Define paths to cinema assets
@@ -65,7 +66,7 @@ const CinemaPoseDetector = ({ isEnabled, debugMode = false }) => {
     if (!firstTier) return;
 
     // Only emit the event with minimal data
-    const moveEvent = new CustomEvent('moveSongToTier', {
+    const moveEvent = new CustomEvent(MOVE_SONG_TO_TIER_EVENT, {
       detail: {
         songId,
         targetTier: firstTier.textContent

@@ -1,5 +1,3 @@
-import { ObjectId } from 'mongodb';
-
 export async function ensureRateLimitIndexes(db) {
   const collection = db.collection('rate_limits');
   

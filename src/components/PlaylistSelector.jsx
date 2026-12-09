@@ -4,6 +4,20 @@ import CSVImportSelector from "./CSVImportSelector";
 import TierlistRating from "./TierlistRating";
 import { makeVinylFallback, hasImageFailed } from "../utils/imageFallback";
 import { vinylDataUri, stablePlaceholderColor } from "../utils/vinylGenerator";
+import {
+  OWNER_FILTER_STORAGE_KEY,
+  ONLINE_SORT_STORAGE_KEY,
+  LOCAL_SORT_STORAGE_KEY,
+  PENDING_TIERLIST_DELETION_KEY,
+  TIERLIST_KEY_PREFIX,
+  LOCAL_TIERLIST_KEY_PREFIX,
+  tierlistStorageKey,
+  localTierlistStorageKey,
+  VINYL_GREEN,
+  KONAMI_CODE_EVENT,
+  DEBUG_MODE_EVENT,
+  TIERLIST_DELETED_EVENT
+} from "../constants";
 import "./PlaylistSelector.css";
 
 const MAX_UPLOAD_BYTES = 100 * 1024; // 100KB
@@ -133,10 +147,6 @@ const PlaylistSelector = ({
   onSelectImported,
   tuneTierUser
 }) => {
-  const OWNER_FILTER_STORAGE_KEY = "playlistSelector.onlineOwnerFilter";
-  const ONLINE_SORT_STORAGE_KEY = "playlistSelector.onlineSortOption";
-  const LOCAL_SORT_STORAGE_KEY = "playlistSelector.localSortOption";
-
   const [localTierlists, setLocalTierlists] = useState([]);
   const [onlineTierlists, setOnlineTierlists] = useState([]);
   const [topRatedTierlists, setTopRatedTierlists] = useState([]);
@@ -174,7 +184,7 @@ const PlaylistSelector = ({
       konamiIndex.current++;
       if (konamiIndex.current === konamiCode.length) {
         // Dispatch a custom event that the Home component can listen for
-        window.dispatchEvent(new CustomEvent('konamiCodeActivated'));
+        window.dispatchEvent(new CustomEvent(KONAMI_CODE_EVENT));
         konamiIndex.current = 0;
       }
     } else {
@@ -186,7 +196,7 @@ const PlaylistSelector = ({
       debugModeIndex.current++;
       if (debugModeIndex.current === debugModeCode.length) {
         // Dispatch a custom event for debug mode
-        window.dispatchEvent(new CustomEvent('debugModeActivated'));
+        window.dispatchEvent(new CustomEvent(DEBUG_MODE_EVENT));
         debugModeIndex.current = 0;
       }
     } else {
@@ -235,21 +245,21 @@ const PlaylistSelector = ({
       const ownerUserIds = new Set(); // Collect ownerUserIds for batch lookup
       
       // Check for and process pending deletion
-      const pendingDeletion = window.localStorage.getItem('pendingTierlistDeletion');
+      const pendingDeletion = window.localStorage.getItem(PENDING_TIERLIST_DELETION_KEY);
       if (pendingDeletion) {
         try {
           const { shortId } = JSON.parse(pendingDeletion);
           // Remove the tierlist from localStorage
-          window.localStorage.removeItem(`tierlist:${shortId}`);
-          window.localStorage.removeItem(`tierlist:local:${shortId}`);
+          window.localStorage.removeItem(tierlistStorageKey(shortId));
+          window.localStorage.removeItem(localTierlistStorageKey(shortId));
           // Add to deleted IDs set
           setDeletedTierlistIds(prev => new Set(prev).add(shortId));
           // Clear pending deletion
-          window.localStorage.removeItem('pendingTierlistDeletion');
+          window.localStorage.removeItem(PENDING_TIERLIST_DELETION_KEY);
           console.log('[PlaylistSelector] Processed pending deletion for:', shortId);
         } catch (err) {
           console.warn('[PlaylistSelector] Failed to process pending deletion:', err);
-          window.localStorage.removeItem('pendingTierlistDeletion');
+          window.localStorage.removeItem(PENDING_TIERLIST_DELETION_KEY);
         }
       }
       
@@ -259,7 +269,7 @@ const PlaylistSelector = ({
         if (!key) continue;
         
         // Handle local tierlists (tierlist:local:localId)
-        if (key.startsWith("tierlist:local:")) {
+        if (key.startsWith(LOCAL_TIERLIST_KEY_PREFIX)) {
           const parts = key.split(":");
           if (parts.length < 3) continue;
           const localId = parts[2];
@@ -332,7 +342,7 @@ const PlaylistSelector = ({
           lists.push(playlistLike);
         }
         // Handle online tierlists stored locally (tierlist:shortId)
-        else if (key.startsWith("tierlist:") && !key.startsWith("tierlist:local:")) {
+        else if (key.startsWith(TIERLIST_KEY_PREFIX) && !key.startsWith(LOCAL_TIERLIST_KEY_PREFIX)) {
           const parts = key.split(":");
           if (parts.length < 2) continue;
           const shortId = parts[1];
@@ -365,7 +375,7 @@ const PlaylistSelector = ({
               ...saved,
               cachedUsername: displayUsername
             };
-            localStorage.setItem(`tierlist:${shortId}`, JSON.stringify(updatedData));
+            localStorage.setItem(tierlistStorageKey(shortId), JSON.stringify(updatedData));
           } else {
             const ownerId = saved.ownerUserId || saved.onlineOwnerUserId;
             if (ownerId) {
@@ -437,8 +447,8 @@ const PlaylistSelector = ({
                     cachedUsername: username
                   };
                   const storageKey = playlist._kind === "local-tierlist" 
-                    ? `tierlist:local:${playlist._localId}`
-                    : `tierlist:${playlist._localId}`;
+                    ? localTierlistStorageKey(playlist._localId)
+                    : tierlistStorageKey(playlist._localId);
                   localStorage.setItem(storageKey, JSON.stringify(updatedData));
                 }
                 
@@ -477,8 +487,8 @@ const PlaylistSelector = ({
       // Remove from localStorage if it exists
       if (typeof window !== 'undefined') {
         try {
-          window.localStorage.removeItem(`tierlist:${shortId}`);
-          window.localStorage.removeItem(`tierlist:local:${shortId}`);
+          window.localStorage.removeItem(tierlistStorageKey(shortId));
+          window.localStorage.removeItem(localTierlistStorageKey(shortId));
         } catch (err) {
           console.warn('Failed to remove tierlist from localStorage:', err);
         }
@@ -492,8 +502,8 @@ const PlaylistSelector = ({
       }));
     };
 
-    window.addEventListener('tierlistDeleted', handleTierlistDeleted);
-    return () => window.removeEventListener('tierlistDeleted', handleTierlistDeleted);
+    window.addEventListener(TIERLIST_DELETED_EVENT, handleTierlistDeleted);
+    return () => window.removeEventListener(TIERLIST_DELETED_EVENT, handleTierlistDeleted);
   }, []);
 
   
@@ -742,7 +752,7 @@ const PlaylistSelector = ({
 
   const updateLocalTierlistImage = useCallback((localId, imageUrl, name = null, description = null) => {
     if (typeof window === 'undefined') return;
-    const storageKey = `tierlist:local:${localId}`;
+    const storageKey = localTierlistStorageKey(localId);
     try {
       const raw = window.localStorage.getItem(storageKey);
       if (!raw) return;
@@ -893,7 +903,7 @@ const PlaylistSelector = ({
     try {
       if (playlist._localId) {
         if (typeof window === 'undefined') return null;
-        const raw = window.localStorage.getItem(`tierlist:local:${playlist._localId}`);
+        const raw = window.localStorage.getItem(localTierlistStorageKey(playlist._localId));
         if (!raw) return null;
         return JSON.parse(raw);
       }
@@ -960,13 +970,13 @@ const PlaylistSelector = ({
       // Handle both local tierlists and online tierlists stored locally
       if (playlist.isOnlineTierlist) {
         // Online tierlists stored locally use key format: tierlist:${shortId}
-        const storageKey = `tierlist:${localId}`;
+        const storageKey = tierlistStorageKey(localId);
         if (window.localStorage.getItem(storageKey)) {
           window.localStorage.removeItem(storageKey);
         }
       } else {
         // Regular local tierlists use key format: tierlist:local:${localId}
-        const storageKey = `tierlist:local:${localId}`;
+        const storageKey = localTierlistStorageKey(localId);
         if (window.localStorage.getItem(storageKey)) {
           window.localStorage.removeItem(storageKey);
         }
@@ -1103,7 +1113,7 @@ const PlaylistSelector = ({
     }
   }, [editModalPlaylist, editModalContext, isModalBusy, handleDeleteLocalTierlist, handleDeleteOnlineTierlist, handleModalClose]);
 
-  const modalPreviewUrl = editImageUrl.trim() || editModalPlaylist?.coverImage || editModalPlaylist?.images?.[0]?.url || vinylDataUri(stablePlaceholderColor(editModalPlaylist?._shortId || editModalPlaylist?._localId || 'modal', ['#1DB954']));
+  const modalPreviewUrl = editImageUrl.trim() || editModalPlaylist?.coverImage || editModalPlaylist?.images?.[0]?.url || vinylDataUri(stablePlaceholderColor(editModalPlaylist?._shortId || editModalPlaylist?._localId || 'modal', [VINYL_GREEN]));
 
   return (
     <>
@@ -1290,7 +1300,7 @@ const PlaylistSelector = ({
       )}
 
       <div className="playlist-grid">
-        {displayPlaylists && displayPlaylists.length > 0 ? displayPlaylists.map((playlist) => {
+        {displayPlaylists && displayPlaylists.length > 0 ? displayPlaylists.map((playlist, index) => {
           // Skip null playlists
           if (!playlist) return null;
           
@@ -1304,7 +1314,7 @@ const PlaylistSelector = ({
           const remoteImage = playlist.coverImage || pickBestSongImageUrl(playlist.images);
           const imageUrl = (remoteImage && !hasImageFailed(remoteImage))
             ? remoteImage
-            : vinylDataUri(stablePlaceholderColor(playlistKey, ['#1DB954']));
+            : vinylDataUri(stablePlaceholderColor(playlistKey, [VINYL_GREEN]));
 
           // Get owner display name safely
           const ownerName = playlist.owner && playlist.owner.display_name ?
@@ -1364,7 +1374,7 @@ const PlaylistSelector = ({
                   src={imageUrl}
                   alt={playlist.name || 'Playlist'}
                   className="playlist-cover"
-                  onError={makeVinylFallback(stablePlaceholderColor(playlistKey, ['#1DB954']))}
+                  onError={makeVinylFallback(stablePlaceholderColor(playlistKey, [VINYL_GREEN]))}
                 />
                 {searchMode === 'online' && playlist._shortId && playlist.isPublic && (
                   <TierlistRating shortId={playlist._shortId} tuneTierUser={tuneTierUser} initialRatings={playlist.rating} />

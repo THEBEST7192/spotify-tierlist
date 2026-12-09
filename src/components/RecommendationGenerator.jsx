@@ -7,12 +7,10 @@ import {
 import './RecommendationGenerator.css';
 import { makeVinylFallback } from '../utils/imageFallback';
 import { VinylSvg, stablePlaceholderColor } from '../utils/vinylGenerator';
+import { LOCAL_STORAGE_CACHE_KEY, VINYL_GREEN } from '../constants';
 
 // Constants for recommendation configuration
 const MAX_RECOMMENDATIONS_TUNETIER = 50; // Maximum recommendations for TuneTier users
-
-// Cache key for local storage
-const LOCAL_STORAGE_CACHE_KEY = 'spotify_track_id_cache';
 
 // Cache for API responses and assets
 const appCache = {
@@ -916,7 +914,7 @@ const RecommendationGenerator = ({ tierState, tierOrder, onPlayTrack, onAddToTie
                       className="recommendation-album-cover-placeholder"
                       style={{ backgroundColor: '#121212' }}
                     >
-                      <VinylSvg color={track.placeholderColor || '#1DB954'} className="placeholder-svg" />
+                      <VinylSvg color={track.placeholderColor || VINYL_GREEN} className="placeholder-svg" />
                     </div>
                   )}
                   <div className="recommendation-info">

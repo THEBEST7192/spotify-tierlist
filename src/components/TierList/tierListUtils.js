@@ -1,20 +1,5 @@
 import html2canvas from "html2canvas";
 
-// Define default tiers and their colors
-export const DEFAULT_TIERS = {
-  S: { color: "#FF7F7F", label: "S" },
-  A: { color: "#FFBF7F", label: "A" },
-  B: { color: "#FFFF7F", label: "B" },
-  C: { color: "#7FFF7F", label: "C" },
-  D: { color: "#7FBFFF", label: "D" },
-  E: { color: "#BF7FFF", label: "E" },
-  F: { color: "#FF7FBF", label: "F" },
-  Unranked: { color: "#E0E0E0", label: "Unranked" }
-};
-
-// Define the default order of tiers
-export const DEFAULT_TIER_ORDER = ["S", "A", "B", "C", "D", "E", "F", "Unranked"];
-
 export const pickPreferredPlaylistImage = (images = []) => {
   if (!Array.isArray(images) || images.length === 0) {
     return null;

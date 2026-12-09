@@ -1,5 +1,5 @@
 import { useCallback, useState } from "react";
-import { PLAYER_AUTO_CLOSE_KEY } from "../../constants";
+import { PLAYER_AUTO_CLOSE_KEY, SPOTIFY_PLAYER_REQUEST_PLAY_EVENT } from "../../constants";
 
 export const useTierlistPlayer = () => {
   const [currentTrack, setCurrentTrack] = useState(null);
@@ -19,7 +19,7 @@ export const useTierlistPlayer = () => {
       setIsPlayerPlaying(true);
     }
     try {
-      const event = new CustomEvent('spotifyPlayerRequestPlay', { detail: { trackId } });
+      const event = new CustomEvent(SPOTIFY_PLAYER_REQUEST_PLAY_EVENT, { detail: { trackId } });
       document.dispatchEvent(event);
     } catch { /* ignore */ }
   }, [isPlayerVisible, currentTrack, isPlayerPlaying]);

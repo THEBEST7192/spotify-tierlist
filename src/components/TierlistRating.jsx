@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { getTierlistRatings, rateTierlist, removeTierlistRating } from '../utils/backendApi';
 import './TierlistRating.css';
 
@@ -16,13 +16,7 @@ const TierlistRating = ({ shortId, tuneTierUser, initialRatings }) => {
     }
   }, [initialRatings]);
 
-  // Only fetch on mount if no initial ratings provided
-  useEffect(() => {
-    if (!shortId || initialRatings) return;
-    fetchRatings();
-  }, [shortId, initialRatings]);
-
-  const fetchRatings = async () => {
+  const fetchRatings = useCallback(async () => {
     try {
       const data = await getTierlistRatings(shortId);
       setRatings(data);
@@ -30,7 +24,13 @@ const TierlistRating = ({ shortId, tuneTierUser, initialRatings }) => {
     } catch (err) {
       console.error('Error fetching ratings:', err);
     }
-  };
+  }, [shortId]);
+
+  // Only fetch on mount if no initial ratings provided
+  useEffect(() => {
+    if (!shortId || initialRatings) return;
+    fetchRatings();
+  }, [shortId, initialRatings, fetchRatings]);
 
   const handleRatingClick = async (rating, event) => {
     // Stop event propagation to prevent opening the tierlist

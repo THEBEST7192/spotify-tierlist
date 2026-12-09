@@ -1,6 +1,8 @@
+import { SPOTIFY_ACCESS_TOKEN_KEY, SPOTIFY_REFRESH_TOKEN_KEY, SPOTIFY_EXPIRES_AT_KEY } from '../constants';
+
 export const refreshAccessToken = async () => {
   const clientId = import.meta.env.VITE_SPOTIFY_CLIENT_ID;
-  const refreshToken = localStorage.getItem('refresh_token');
+  const refreshToken = localStorage.getItem(SPOTIFY_REFRESH_TOKEN_KEY);
 
   if (!refreshToken) {
     throw new Error('No refresh token available');
@@ -23,18 +25,18 @@ export const refreshAccessToken = async () => {
     throw new Error(`HTTP error! status: ${response.status}`);
   }
 
-  localStorage.setItem('access_token', data.access_token);
-  localStorage.setItem('expires_at', Date.now() + (data.expires_in * 1000));
+  localStorage.setItem(SPOTIFY_ACCESS_TOKEN_KEY, data.access_token);
+  localStorage.setItem(SPOTIFY_EXPIRES_AT_KEY, Date.now() + (data.expires_in * 1000));
   if (data.refresh_token) {
-    localStorage.setItem('refresh_token', data.refresh_token);
+    localStorage.setItem(SPOTIFY_REFRESH_TOKEN_KEY, data.refresh_token);
   }
 
   return data;
 };
 
 export const getValidAccessToken = async () => {
-  const expiresAt = localStorage.getItem('expires_at');
-  const accessToken = localStorage.getItem('access_token');
+  const expiresAt = localStorage.getItem(SPOTIFY_EXPIRES_AT_KEY);
+  const accessToken = localStorage.getItem(SPOTIFY_ACCESS_TOKEN_KEY);
 
   if (!accessToken) {
     throw new Error('No access token available');

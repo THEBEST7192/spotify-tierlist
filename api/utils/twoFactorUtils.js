@@ -1,7 +1,6 @@
 import { Resend } from 'resend';
 
 const CODE_EXPIRY_MS = 15 * 60 * 1000; // 15 minutes
-const CODE_LENGTH = 6;
 const DEFAULT_FROM_EMAIL = 'no-reply-auth@veryrealdomain.com';
 const DEFAULT_FROM_NAME = 'TuneTier';
 function getResend() {
