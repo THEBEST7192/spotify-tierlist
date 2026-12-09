@@ -1,4 +1,5 @@
 import { useCallback, useState } from "react";
+import { PLAYER_AUTO_CLOSE_KEY } from "../../constants";
 
 export const useTierlistPlayer = () => {
   const [currentTrack, setCurrentTrack] = useState(null);
@@ -24,8 +25,11 @@ export const useTierlistPlayer = () => {
   }, [isPlayerVisible, currentTrack, isPlayerPlaying]);
 
   const handleTrackEnd = () => {
-    console.log('[TierList] handleTrackEnd called, clearing currentTrack at', Date.now(), 'currentTrack:', currentTrack, 'isPlayerPlaying:', isPlayerPlaying);
-    setCurrentTrack(null);
+    const autoClose = localStorage.getItem(PLAYER_AUTO_CLOSE_KEY) !== 'false';
+    console.log('[TierList] handleTrackEnd called at', Date.now(), 'currentTrack:', currentTrack, 'isPlayerPlaying:', isPlayerPlaying, 'autoClose:', autoClose);
+    if (autoClose) {
+      setCurrentTrack(null);
+    }
     setIsPlayerPlaying(false);
   };
 

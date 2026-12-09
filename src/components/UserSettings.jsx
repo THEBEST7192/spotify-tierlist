@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { updateUser, deleteAccount, enableTwoFactor, verifyTwoFactor, disableTwoFactor } from '../utils/backendApi';
+import { PLAYER_AUTO_CLOSE_KEY } from '../constants';
 import './UserSettings.css';
 
 const UserSettings = ({ tuneTierUser, onUserUpdate, onClose, onLogout }) => {
@@ -16,6 +17,17 @@ const UserSettings = ({ tuneTierUser, onUserUpdate, onClose, onLogout }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleteConfirmation, setDeleteConfirmation] = useState('');
+
+  // Playback preferences (stored locally)
+  const [autoClosePlayer, setAutoClosePlayer] = useState(
+    () => localStorage.getItem(PLAYER_AUTO_CLOSE_KEY) !== 'false'
+  );
+
+  const handleAutoClosePlayerChange = (e) => {
+    const enabled = e.target.checked;
+    setAutoClosePlayer(enabled);
+    localStorage.setItem(PLAYER_AUTO_CLOSE_KEY, String(enabled));
+  };
 
   // 2FA state
   const [twoFactorEmail, setTwoFactorEmail] = useState('');
@@ -464,6 +476,19 @@ const UserSettings = ({ tuneTierUser, onUserUpdate, onClose, onLogout }) => {
               </div>
             )}
           </form>
+
+          <div className="preferences-section">
+            <h3>Playback</h3>
+            <label className="settings-toggle" htmlFor="autoClosePlayer">
+              <input
+                id="autoClosePlayer"
+                type="checkbox"
+                checked={autoClosePlayer}
+                onChange={handleAutoClosePlayerChange}
+              />
+              Automatically close player when a song finishes
+            </label>
+          </div>
         </div>
       </div>
     </div>
