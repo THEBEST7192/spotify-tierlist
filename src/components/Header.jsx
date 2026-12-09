@@ -25,16 +25,16 @@ const Header = ({ tuneTierUser, onLogout, onBack }) => {
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  // Load Material Icons only when user is logged in
+  // Load Material Icons for the settings button
   useEffect(() => {
-    if (tuneTierUser && !iconsLoaded) {
+    if (!iconsLoaded) {
       const link = document.createElement('link');
       link.rel = 'stylesheet';
       link.href = 'https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0&icon_names=settings';
       document.head.appendChild(link);
       setIconsLoaded(true);
     }
-  }, [tuneTierUser, iconsLoaded]);
+  }, [iconsLoaded]);
 
   const isLoginPage = location.pathname === '/login';
 
@@ -53,19 +53,19 @@ const Header = ({ tuneTierUser, onLogout, onBack }) => {
           <h1>{headerText}</h1>
         </div>
         <div className="header-controls">
+          <button 
+            className="settings-button" 
+            onClick={() => setShowUserSettings(true)}
+            title="Settings"
+          >
+            {iconsLoaded ? (
+              <span className="material-symbols-outlined">settings</span>
+            ) : (
+              '⚙️'
+            )}
+          </button>
           {tuneTierUser ? (
             <>
-              <button 
-                className="settings-button" 
-                onClick={() => setShowUserSettings(true)}
-                title="Account Settings"
-              >
-                {iconsLoaded ? (
-                  <span className="material-symbols-outlined">settings</span>
-                ) : (
-                  '⚙️'
-                )}
-              </button>
               <div className="user-profile">
                 <div className="user-avatar-placeholder">
                   {tuneTierUser.username ? tuneTierUser.username.charAt(0).toUpperCase() : '?'}

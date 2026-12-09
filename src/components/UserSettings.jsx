@@ -252,7 +252,8 @@ const UserSettings = ({ tuneTierUser, onUserUpdate, onClose, onLogout }) => {
           </svg>
         </button>
         <div className="modal-content">
-          <h2>Account Settings</h2>
+          <h2>{tuneTierUser ? 'Account Settings' : 'Settings'}</h2>
+          {tuneTierUser && (
           <form onSubmit={handleSubmit} className="user-settings-form">
             <div className="form-group">
               <label htmlFor="username">Username</label>
@@ -476,6 +477,7 @@ const UserSettings = ({ tuneTierUser, onUserUpdate, onClose, onLogout }) => {
               </div>
             )}
           </form>
+          )}
 
           <div className="preferences-section">
             <h3>Playback</h3>
