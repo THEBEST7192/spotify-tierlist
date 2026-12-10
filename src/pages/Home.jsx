@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Header from "../components/Header";
 import PlaylistSelector from "../components/PlaylistSelector";
 import TierList from "../components/TierList";
-import { PLACEHOLDER_COLORS, VINYL_GREEN, DEFAULT_TIERS, DEFAULT_TIER_ORDER, KONAMI_CODE_EVENT, DEBUG_MODE_EVENT, tierlistStorageKey, localTierlistStorageKey } from '../constants';
+import { PLACEHOLDER_COLORS, VINYL_GREEN, DEFAULT_TIERS, DEFAULT_TIER_ORDER, KONAMI_CODE_EVENT, DEBUG_MODE_EVENT, LAST_PLAYLIST_SECTION_KEY, PLAYLIST_SECTION_PATHS, setLastPlaylistSection, tierlistStorageKey, localTierlistStorageKey } from '../constants';
 import { getTierlist } from "../utils/backendApi";
 import { VinylSvg, stablePlaceholderColor } from '../utils/vinylGenerator';
 
@@ -53,8 +53,6 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
   const [error, setError] = useState(null);
   const [playlistTracks, setPlaylistTracks] = useState([]);
 
-  const [searchMode, setSearchMode] = useState("online");
-  const [hasProceededToPlaylists, setHasProceededToPlaylists] = useState(false);
   const [importedPlaylistName, setImportedPlaylistName] = useState('');
   const [importedTierlistData, setImportedTierlistData] = useState(null);
   const [konamiActive, setKonamiActive] = useState(false);
@@ -67,6 +65,23 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
   const { shortId, songId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
+
+  // Playlist sections live on their own paths; searchMode derives from the current path
+  const searchMode = Object.keys(PLAYLIST_SECTION_PATHS).find(
+    (key) => PLAYLIST_SECTION_PATHS[key] === location.pathname
+  ) || 'online';
+
+  const handleSearchModeChange = (mode) => {
+    const path = PLAYLIST_SECTION_PATHS[mode];
+    if (path && path !== location.pathname) {
+      navigate(path);
+    }
+  };
+
+  // Remember the last-used playlist section (setter validates the path)
+  useEffect(() => {
+    setLastPlaylistSection(location.pathname);
+  }, [location.pathname]);
 
   const canUseOnlineTierlists = !!tuneTierUser;
 
@@ -240,7 +255,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
     setPlaylistTracks([]);
     setImportedPlaylistName('');
     setSharedTierlist(null);
-    navigate('/');
+    navigate(localStorage.getItem(LAST_PLAYLIST_SECTION_KEY) || '/');
   };
 
   useEffect(() => {
@@ -474,7 +489,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
           Debug mode {debugModeActive ? 'activated' : 'deactivated'}! Camera preview {debugModeActive ? 'enabled' : 'disabled'}.
         </div>
       )}
-      {(!sharedTierlist && !hasProceededToPlaylists) ? (
+      {(!sharedTierlist && location.pathname === '/') ? (
         <div className="auth-container">
           <div className="spotify-attribution">
             <img src="/logo.png" alt="Logo" className="app-full-logo" />
@@ -485,7 +500,10 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
             <button
               type="button"
               className="auth-button auth-button-primary"
-              onClick={() => setHasProceededToPlaylists(true)}
+              onClick={() => {
+                const last = localStorage.getItem(LAST_PLAYLIST_SECTION_KEY);
+                navigate(last || PLAYLIST_SECTION_PATHS.online);
+              }}
             >
               View playlists
             </button>
@@ -522,7 +540,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
 
           <PlaylistSelector
             searchMode={searchMode}
-            setSearchMode={setSearchMode}
+            setSearchMode={handleSearchModeChange}
             onSelectLocalTierlist={handleLocalTierlistSelect}
             onSelectOnlineTierlist={handleOnlineTierlistSelect}
             onSelectImported={handleSelectImported}

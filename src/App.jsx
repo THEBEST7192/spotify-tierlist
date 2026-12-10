@@ -49,24 +49,26 @@ function App() {
     };
   }, []);
 
+  const homeElement = (
+    <div className="App">
+      <Home
+        accessToken={accessToken}
+        authToken={authToken}
+        setAuthToken={setAuthToken}
+        tuneTierUser={tuneTierUser}
+        setTuneTierUser={setTuneTierUser}
+        serverConfig={serverConfig}
+      />
+    </div>
+  );
+
   return (
     <BrowserRouter>
       <Routes>
-        <Route
-          path="/"
-          element={(
-            <div className="App">
-              <Home
-                accessToken={accessToken}
-                authToken={authToken}
-                setAuthToken={setAuthToken}
-                tuneTierUser={tuneTierUser}
-                setTuneTierUser={setTuneTierUser}
-                serverConfig={serverConfig}
-              />
-            </div>
-          )}
-        />
+        <Route path="/" element={homeElement} />
+        <Route path="/online" element={homeElement} />
+        <Route path="/local" element={homeElement} />
+        <Route path="/import" element={homeElement} />
         <Route
           path="/login"
           element={(
@@ -81,51 +83,9 @@ function App() {
             </div>
           )}
         />
-        <Route
-          path="/local/:songId"
-          element={(
-            <div className="App">
-              <Home
-                accessToken={accessToken}
-                authToken={authToken}
-                setAuthToken={setAuthToken}
-                tuneTierUser={tuneTierUser}
-                setTuneTierUser={setTuneTierUser}
-                serverConfig={serverConfig}
-              />
-            </div>
-          )}
-        />
-        <Route
-          path="/tierlists/:shortId"
-          element={(
-            <div className="App">
-              <Home
-                accessToken={accessToken}
-                authToken={authToken}
-                setAuthToken={setAuthToken}
-                tuneTierUser={tuneTierUser}
-                setTuneTierUser={setTuneTierUser}
-                serverConfig={serverConfig}
-              />
-            </div>
-          )}
-        />
-        <Route
-          path="*"
-          element={(
-            <div className="App">
-              <Home
-                accessToken={accessToken}
-                authToken={authToken}
-                setAuthToken={setAuthToken}
-                tuneTierUser={tuneTierUser}
-                setTuneTierUser={setTuneTierUser}
-                serverConfig={serverConfig}
-              />
-            </div>
-          )}
-        />
+        <Route path="/local/:songId" element={homeElement} />
+        <Route path="/tierlists/:shortId" element={homeElement} />
+        <Route path="*" element={homeElement} />
       </Routes>
     </BrowserRouter>
   );
