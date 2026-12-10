@@ -30,6 +30,7 @@ export const LOCAL_SORT_STORAGE_KEY = 'playlistSelector.localSortOption';
 export const LOCAL_STORAGE_CACHE_KEY = 'spotify_track_id_cache';
 export const AUTH_TOKEN_STORAGE_KEY = 'auth_token';
 export const PENDING_TIERLIST_DELETION_KEY = 'pendingTierlistDeletion';
+export const DISCLAIMER_SEEN_KEY = 'disclaimerSeen';
 export const LAST_PLAYLIST_SECTION_KEY = 'lastPlaylistSection';
 
 // Playlist section paths; only these may be stored as the last-used section

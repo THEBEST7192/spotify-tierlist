@@ -3,7 +3,7 @@ import { useParams, useNavigate, useLocation } from "react-router-dom";
 import Header from "../components/Header";
 import PlaylistSelector from "../components/PlaylistSelector";
 import TierList from "../components/TierList";
-import { PLACEHOLDER_COLORS, VINYL_GREEN, DEFAULT_TIERS, DEFAULT_TIER_ORDER, KONAMI_CODE_EVENT, DEBUG_MODE_EVENT, LAST_PLAYLIST_SECTION_KEY, PLAYLIST_SECTION_PATHS, setLastPlaylistSection, tierlistStorageKey, localTierlistStorageKey } from '../constants';
+import { PLACEHOLDER_COLORS, VINYL_GREEN, DEFAULT_TIERS, DEFAULT_TIER_ORDER, KONAMI_CODE_EVENT, DEBUG_MODE_EVENT, DISCLAIMER_SEEN_KEY, LAST_PLAYLIST_SECTION_KEY, PLAYLIST_SECTION_PATHS, setLastPlaylistSection, tierlistStorageKey, localTierlistStorageKey } from '../constants';
 import { getTierlist } from "../utils/backendApi";
 import { VinylSvg, stablePlaceholderColor } from '../utils/vinylGenerator';
 
@@ -53,6 +53,9 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
   const [error, setError] = useState(null);
   const [playlistTracks, setPlaylistTracks] = useState([]);
 
+  const [disclaimerSeen, setDisclaimerSeen] = useState(
+    () => localStorage.getItem(DISCLAIMER_SEEN_KEY) === 'true'
+  );
   const [importedPlaylistName, setImportedPlaylistName] = useState('');
   const [importedTierlistData, setImportedTierlistData] = useState(null);
   const [konamiActive, setKonamiActive] = useState(false);
@@ -82,6 +85,19 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
   useEffect(() => {
     setLastPlaylistSection(location.pathname);
   }, [location.pathname]);
+
+  // The disclaimer shows once on any non-section path (incl. root) until acknowledged
+  const isSectionPath = Object.values(PLAYLIST_SECTION_PATHS).includes(location.pathname);
+  const showDisclaimer = !disclaimerSeen && !isSectionPath;
+
+  // Once the disclaimer has been seen, root redirects to the last-used section
+  useEffect(() => {
+    if (location.pathname !== '/' || !disclaimerSeen) return;
+    const last = localStorage.getItem(LAST_PLAYLIST_SECTION_KEY);
+    if (last) {
+      navigate(last, { replace: true });
+    }
+  }, [location.pathname, disclaimerSeen, navigate]);
 
   const canUseOnlineTierlists = !!tuneTierUser;
 
@@ -489,7 +505,7 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
           Debug mode {debugModeActive ? 'activated' : 'deactivated'}! Camera preview {debugModeActive ? 'enabled' : 'disabled'}.
         </div>
       )}
-      {(!sharedTierlist && location.pathname === '/') ? (
+      {showDisclaimer ? (
         <div className="auth-container">
           <div className="spotify-attribution">
             <img src="/logo.png" alt="Logo" className="app-full-logo" />
@@ -501,8 +517,12 @@ const Home = ({ accessToken, setAuthToken, tuneTierUser, setTuneTierUser, server
               type="button"
               className="auth-button auth-button-primary"
               onClick={() => {
-                const last = localStorage.getItem(LAST_PLAYLIST_SECTION_KEY);
-                navigate(last || PLAYLIST_SECTION_PATHS.online);
+                localStorage.setItem(DISCLAIMER_SEEN_KEY, 'true');
+                setDisclaimerSeen(true);
+                if (location.pathname === '/') {
+                  const last = localStorage.getItem(LAST_PLAYLIST_SECTION_KEY);
+                  navigate(last || PLAYLIST_SECTION_PATHS.online);
+                }
               }}
             >
               View playlists
